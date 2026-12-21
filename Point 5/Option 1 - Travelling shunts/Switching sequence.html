@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How the three patch pairs switch</title><style>
+body{max-width:980px;margin:3rem auto;padding:0 20px;font:17px/1.5 Calibri,Arial,sans-serif;color:#142d40}h1{font: bold 34px/1.16 Cambria,Georgia,serif;margin:12px 0}small,h2{color:#155467;font-size:16px}button,select{font:inherit;padding:5px 12px;border:1px solid #9aafb9;background:white;border-radius:4px;color:#142d40}button{background:#14556a;color:white;cursor:pointer}nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0}input{width:100%;accent-color:#14556a}canvas{width:100%;display:block}output{font-variant-numeric:tabular-nums;font-weight:bold}footer{border-top:1px solid #c1d0d5;margin-top:22px;padding-top:12px;font-size:15px}strong{color:#14556a}</style>
+<small>METAMATERIALS AND METASTRUCTURES &nbsp; / &nbsp; POINT 5</small><h1>How the three patch pairs switch</h1>
+<p>Each row shows the same patch positions. Blue means <strong>OFF · open circuit</strong>. Orange means <b style="color:#a3481c">ON · negative capacitance</b>. Follow A, B and C in the first 72 mm and compare all rates at the same instant.</p>
+<nav><button id="play">Play</button><button id="reset">Reset</button><label>Direction <select id="sign"><option value="1">Positive</option><option value="-1">Negative</option></select></label><output id="clock"></output></nav>
+<canvas id="chart" width="1800" height="800"></canvas><input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Time in microseconds">
+<p id="info"></p><footer>Marconi et al., p. 2 · Eⱼ(t) = E₀[1 + α sign cos(2πfₘt + (j − 1)π/3)]. Each row starts at zero phase. At an exact switching instant the diagram assigns the high state. The experimental frozen order and trigger phase are unverified.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const ctx=$('chart').getContext('2d');
+ctx.scale(2,2);
+function label(text,x,y,size=16,color='#142d40'){ctx.fillStyle=color;ctx.font=size+'px Calibri,Arial';ctx.fillText(text,x,y)}
+function line(x,y,x2,y2,c='#a7bac3'){ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}
+
+function draw(t){
+ const sign=Number($('sign').value);
+ for(let j=0;j<12;j++)label('ABC'[j%3],158+60*j,21,17);
+ for(let m=0;m<=3;m++){
+  const y=70+85*m;
+  label(m===0?'Frozen':(sign>0?'+':'−')+m+' kHz',3,y-5,19);
+  label(m===0?'held at t = 0':'T = '+(1/m).toFixed(3)+' ms',3,y+17,14);
+  ctx.fillStyle='#98a6ac';ctx.fillRect(135,y-4,720,8);
+  for(let j=0;j<12;j++){
+   const x=135+j*60;
+   const high=Math.cos(2*Math.PI*sign*m*t/1000+j%3*Math.PI/3)>=-1e-12;
+   ctx.fillStyle=high?'#18658a':'#b64d1a';ctx.fillRect(x+2,y-25,56,20);ctx.fillRect(x+2,y+5,56,20);
+   label(high?'OFF':'ON',x+(high?15:19),y-10,14,'white');
+   if(j%3===0)line(x,y-34,x,y+34);
+  }
+ }
+ label('0',132,384);label('72',308,384);label('144',484,384);label('216',664,384);label('288 mm',818,384);
+ $('info').textContent='Four of eight repeating cells shown. At 0.500 ms, the 1 and 3 kHz rows are inverted and the 2 kHz row has completed one cycle.';
+}
+
+let t=0,running=false,previous=0;
+function show(){ctx.clearRect(0,0,900,400);$('clock').textContent=(t/1000).toFixed(3)+' ms';$('seek').value=t;draw(t)}
+function pause(){running=false;$('play').textContent='Play'}
+function frame(now){if(!running)return;t+=Math.min(50,now-previous)*0.07;previous=now;if(t>=1000){t=1000;pause()}show();if(running)requestAnimationFrame(frame)}
+$('play').onclick=()=>{if(running){pause();return}if(t>=1000)t=0;running=true;$('play').textContent='Pause';previous=performance.now();requestAnimationFrame(frame)};
+$('reset').onclick=()=>{pause();t=0;show()};
+$('seek').oninput=e=>{pause();t=Number(e.target.value);show()};
+document.querySelectorAll('select').forEach(el=>el.onchange=show);
+show();
+</script></html>
